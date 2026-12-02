@@ -91,15 +91,9 @@ func (cfg *apiConfig) handlerUploadThumbnail(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	
-	thumbnailURL := fmt.Sprintf(
-		AssetURL,
-		cfg.port,
-		assetPath,
-	)
 
 	// Update the thumbnail URL.
-	videoMetadata.ThumbnailURL = &thumbnailURL
+	videoMetadata.ThumbnailURL = &AssetURL
 
 	err = cfg.db.UpdateVideo(videoMetadata)
 	if err != nil {
