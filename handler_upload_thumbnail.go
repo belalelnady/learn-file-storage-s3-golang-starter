@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net/http"
 	"io"
-	"encoding/base64"
 
 	"github.com/bootdotdev/learn-file-storage-s3-golang-starter/internal/auth"
 	"github.com/google/uuid"
@@ -70,19 +69,28 @@ func (cfg *apiConfig) handlerUploadThumbnail(w http.ResponseWriter, r *http.Requ
 	}
 
 	
-
-	base64Data := base64.StdEncoding.EncodeToString(tnData)
-	dataUrl := fmt.Sprintf(
-		"data:%s;base64,%s",
-		mediaType,
-		base64Data,
-	)
+	if _, exists := videoThumbnails[videoMetadata.ID]; exists {
+		respondWithJSON(w, http.StatusConflict, "Thumbnail already exists")
+		return
+	}
+	
+	videoThumbnails[videoMetadata.ID] = thumbnail{
+		data:      tnData,
+		mediaType: mediaType,
+	}
 
 	// Update the thumbnail URL.
-	videoMetadata.ThumbnailURL = &dataUrl
+	thumbnailURL := fmt.Sprintf(
+		"http://localhost:%s/api/thumbnails/%s",
+		cfg.port,
+		videoID,
+	)
+	videoMetadata.ThumbnailURL = &thumbnailURL
 
 	err = cfg.db.UpdateVideo(videoMetadata)
 	if err != nil {
+		//rollback mechanizm
+		delete(videoThumbnails, videoID)
 		respondWithError(w, http.StatusInternalServerError, "Couldn't update video", err)
 		return
 	}
