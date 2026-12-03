@@ -1,13 +1,12 @@
 package main
 
 import (
-	"os"
-	"strings"
-	"fmt"
-	"path/filepath"
 	"crypto/rand"
 	"encoding/base64"
-
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
 )
 
 func (cfg apiConfig) ensureAssetsDir() error {
@@ -18,13 +17,13 @@ func (cfg apiConfig) ensureAssetsDir() error {
 }
 
 func getAssetPath(mediaType string) string {
-    key := make([]byte, 32)
-    rand.Read(key)
+	key := make([]byte, 32)
+	rand.Read(key)
 
-    filename := base64.RawURLEncoding.EncodeToString(key)
-    ext := mediaTypeToExt(mediaType)
+	filename := base64.RawURLEncoding.EncodeToString(key)
+	ext := mediaTypeToExt(mediaType)
 
-    return fmt.Sprintf("%s%s", filename, ext)
+	return fmt.Sprintf("%s%s", filename, ext)
 }
 
 func (cfg apiConfig) getAssetDiskPath(assetPath string) string {
@@ -42,4 +41,3 @@ func mediaTypeToExt(mediaType string) string {
 	}
 	return "." + parts[1]
 }
-
