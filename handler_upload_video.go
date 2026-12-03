@@ -74,9 +74,26 @@ func (cfg *apiConfig) handlerUploadVideo(w http.ResponseWriter, r *http.Request)
 	io.Copy(tmpFile, file)
 	tmpFile.Seek(0, io.SeekStart)
 
+	processedPath, err:= processVideoForFastStart(tmpFile.Name())
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Error process video for fast start", err)
+		return
+	}
+	defer os.Remove(processedPath)
+
+	// Open the processed video (with the fast start) created from the tempfile
+	processedFile, err := os.Open(processedPath)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError,
+			"Failed to open processed video", err)
+		return
+	}
+	defer processedFile.Close()
+	
+
 	//get aspect ratio
 	directory := ""
-	aspectRatio, err := getVideoAspectRatio(tmpFile.Name())
+	aspectRatio, err := getVideoAspectRatio(processedFile.Name())
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Error determining aspect ratio", err)
 		return
@@ -99,7 +116,7 @@ func (cfg *apiConfig) handlerUploadVideo(w http.ResponseWriter, r *http.Request)
 		&s3.PutObjectInput{
 			Bucket:      &cfg.s3Bucket,
 			Key:         &assetKey,
-			Body:        tmpFile,
+			Body:        processedFile,
 			ContentType: &mediatype,
 		},
 	)
@@ -120,3 +137,5 @@ func (cfg *apiConfig) handlerUploadVideo(w http.ResponseWriter, r *http.Request)
 
 	respondWithJSON(w, http.StatusOK, videoMetadata)
 }
+
+
