@@ -72,7 +72,7 @@ func (cfg *apiConfig) handlerUploadThumbnail(w http.ResponseWriter, r *http.Requ
 	}
 
 	
-	assetPath := getAssetPath(videoID, mediaType)
+	assetPath := getAssetPath(mediaType)
 	diskPath := cfg.getAssetDiskPath(assetPath)
 	AssetURL := cfg.getAssetURL(assetPath)
 

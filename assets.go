@@ -5,8 +5,9 @@ import (
 	"strings"
 	"fmt"
 	"path/filepath"
+	"crypto/rand"
+	"encoding/base64"
 
-	"github.com/google/uuid"
 )
 
 func (cfg apiConfig) ensureAssetsDir() error {
@@ -16,9 +17,14 @@ func (cfg apiConfig) ensureAssetsDir() error {
 	return nil
 }
 
-func getAssetPath(videoID uuid.UUID, mediaType string) string {
-	ext := mediaTypeToExt(mediaType)
-	return fmt.Sprintf("%s%s", videoID, ext)
+func getAssetPath(mediaType string) string {
+    key := make([]byte, 32)
+    rand.Read(key)
+
+    filename := base64.RawURLEncoding.EncodeToString(key)
+    ext := mediaTypeToExt(mediaType)
+
+    return fmt.Sprintf("%s%s", filename, ext)
 }
 
 func (cfg apiConfig) getAssetDiskPath(assetPath string) string {
