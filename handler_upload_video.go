@@ -1,15 +1,20 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"io"
 	"mime"
 	"net/http"
 	"os"
 	"path"
+	"strings"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/bootdotdev/learn-file-storage-s3-golang-starter/internal/auth"
+	"github.com/bootdotdev/learn-file-storage-s3-golang-starter/internal/database"
 	"github.com/google/uuid"
 )
 
@@ -38,13 +43,13 @@ func (cfg *apiConfig) handlerUploadVideo(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	videoMetadata, err := cfg.db.GetVideo(videoID)
+	video, err := cfg.db.GetVideo(videoID)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Unable retreve video's metadata", err)
 		return
 	}
 
-	if userID != videoMetadata.UserID {
+	if userID != video.UserID {
 		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
 		return
 	}
@@ -68,13 +73,30 @@ func (cfg *apiConfig) handlerUploadVideo(w http.ResponseWriter, r *http.Request)
 	}
 
 	tmpFile, err := os.CreateTemp("", "tubely-upload.mp4")
-	defer os.Remove("tubely-upload.mp4")
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Unable to create temporary file", err)
+		return
+	}
+	
+	defer os.Remove(tmpFile.Name())
 	defer tmpFile.Close()
 
-	io.Copy(tmpFile, file)
-	tmpFile.Seek(0, io.SeekStart)
 
-	processedPath, err:= processVideoForFastStart(tmpFile.Name())
+	//copy from temp to the file 
+	_, err = io.Copy(tmpFile, file)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Failed to copy uploaded video", err)
+		return
+	}
+	//restart the begiing of th reading buffer
+	_, err = tmpFile.Seek(0, io.SeekStart)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Failed to seek temporary file", err)
+		return
+	}
+
+
+	processedPath, err := processVideoForFastStart(tmpFile.Name())
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Error process video for fast start", err)
 		return
@@ -89,7 +111,6 @@ func (cfg *apiConfig) handlerUploadVideo(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	defer processedFile.Close()
-	
 
 	//get aspect ratio
 	directory := ""
@@ -126,16 +147,62 @@ func (cfg *apiConfig) handlerUploadVideo(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	videoURL := fmt.Sprintf("https://%s.s3.%s.amazonaws.com/%s", cfg.s3Bucket, cfg.s3Region, assetKey)
-	videoMetadata.VideoURL = &videoURL
+	// videoURL := fmt.Sprintf("https://%s.s3.%s.amazonaws.com/%s", cfg.s3Bucket, cfg.s3Region, assetKey)
+	videoURL := fmt.Sprintf("%s,%s", cfg.s3Bucket, assetKey)
+	video.VideoURL = &videoURL
 
-	err = cfg.db.UpdateVideo(videoMetadata)
+	err = cfg.db.UpdateVideo(video)
+
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Couldn't update video", err)
 		return
 	}
 
-	respondWithJSON(w, http.StatusOK, videoMetadata)
+	// Get the presignedURL
+	preSignedVideo, err := cfg.dbVideoToSignedVideo(video)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Couldn't generate presigned URL", err)
+		return
+	}
+
+	respondWithJSON(w, http.StatusOK, preSignedVideo)
 }
 
+func (cfg *apiConfig) dbVideoToSignedVideo(video database.Video) (database.Video, error) {
+	if video.VideoURL == nil {
+		return video, nil
+	}
 
+	videoURLParts := strings.Split(*video.VideoURL, ",")
+	if len(videoURLParts) < 2 {
+		return database.Video{}, errors.New("invalid video URL format")
+	}
+
+	presignedURL, err := generatePresignedURL(cfg.s3Client, videoURLParts[0], videoURLParts[1], 30*time.Minute)
+	if err != nil {
+		return video, err
+	}
+
+	video.VideoURL = &presignedURL
+	return video, nil
+}
+
+func generatePresignedURL(s3Client *s3.Client, bucket, key string, expireTime time.Duration) (string, error) {
+	presignClient := s3.NewPresignClient(s3Client)
+
+	request, err := presignClient.PresignGetObject(
+		context.Background(),
+		&s3.GetObjectInput{
+			Bucket: &bucket,
+			Key:    &key,
+		},
+		s3.WithPresignExpires(expireTime),
+	)
+
+	if err != nil {
+		return "", fmt.Errorf("failed to generate presigned URL: %v", err)
+	}
+
+	return request.URL, nil
+
+}

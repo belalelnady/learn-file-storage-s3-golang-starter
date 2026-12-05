@@ -87,21 +87,20 @@ func getVideoAspectRatio(filePath string) (string, error) {
 	return "other", nil
 }
 
-
-func processVideoForFastStart(filePath string) (string, error){
+func processVideoForFastStart(filePath string) (string, error) {
 	outFilePath := fmt.Sprintf("%s.processing", filePath)
-	
+
 	cmd := exec.Command(
 		"ffmpeg",
 		"-i", filePath,
 		"-c", "copy",
-		"-movflags","faststart",
-		"-f","mp4", outFilePath,
+		"-movflags", "faststart",
+		"-f", "mp4", outFilePath,
 	)
 
 	if err := cmd.Run(); err != nil {
 		return "", fmt.Errorf("ffprobe error: %v", err)
 	}
 
-	return outFilePath , nil
+	return outFilePath, nil
 }
