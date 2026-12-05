@@ -1,6 +1,60 @@
 # learn-file-storage-s3-golang-starter (Tubely)
 
-This repo contains the starter code for the Tubely application - the #1 tool for engagement bait - for the "Learn File Servers and CDNs with S3 and CloudFront" [course](https://www.boot.dev/courses/learn-file-servers-s3-cloudfront-golang) on [boot.dev](https://www.boot.dev)
+This repository contains my practice work for the Tubely application, built as part of the ["Learn File Servers and CDNs with S3 and CloudFront"](https://www.boot.dev/courses/learn-file-servers-s3-cloudfront-golang) course on [Boot.dev](https://www.boot.dev).
+
+The project gave me hands-on experience with file storage, AWS S3, CloudFront, video processing, and cloud infrastructure.
+
+## What I learned
+
+- File Storage Fundamentals
+    - Local File System
+    - MIME Types
+    - File Upload and Download
+    - Temporary File Management
+    
+
+- Caching Strategies
+    - Browser Caching
+    - Cache-Control Headers
+    - Cache Invalidation
+    - Cache Busting
+    
+
+- Object Storage    
+    - S3 Buckets and Objects
+    - Object Keys
+    
+- Video Streaming
+    - Video Fast Start Processing
+    - MP4 and MOOV Atom
+    - Adaptive Streaming Fundamentals
+    - Multipart Form Lifecycle
+    - Video Metadata & Processing Extraction using FFprobe & FFmpeg
+    
+
+- Cloud Security
+    - AWS IAM Users, Groups, Roles, and Policies 
+    - Least Privilege Principle
+    - AWS CLI Configuration
+    - AWS SDK Credential Management
+    - Presigned URLs
+    - IP-Based Access Restrictions
+
+- Content Delivery Networks (CDN)
+    - CloudFront Fundamentals
+    - CDN Caching
+    - Cache Invalidation
+    - S3 and CloudFront Integration
+    
+
+- Distributed Storage Resilience
+    - Availability
+    - Reliability
+    - Durability
+    - Data Redundancy
+    - Fault Tolerance
+    
+- Go file handling and system integration
 
 ## Quickstart
 
